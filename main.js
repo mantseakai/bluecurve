@@ -76,3 +76,14 @@ document.querySelectorAll('[data-open]').forEach(a => a.addEventListener('click'
   items.find(i => i.dataset.s === a.dataset.open).querySelector('details').open = true;
   highlight(a.dataset.open);
 }));
+
+// Photo viewer
+const viewer = document.querySelector('.viewer');
+document.querySelectorAll('.zoom').forEach(button => button.addEventListener('click', () => {
+  const img = button.querySelector('img');
+  viewer.querySelector('img').src = img.src;
+  viewer.querySelector('img').alt = img.alt;
+  viewer.querySelector('p').textContent = button.parentElement.querySelector('b').textContent;
+  viewer.showModal();
+}));
+viewer.addEventListener('click', e => { if (e.target === viewer) viewer.close(); });
