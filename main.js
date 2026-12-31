@@ -1,58 +1,85 @@
-// Drawing <-> service list
-const svg = document.querySelector('.drawing svg');
-const items = [...document.querySelectorAll('.list li')];
+// House drawing and service list
+const jobs = [...document.querySelectorAll('.job')];
+const tags = [...document.querySelectorAll('.tag')];
+const spot = document.getElementById('spot');
+const photo = document.getElementById('job-photo');
+const tourButton = document.getElementById('tour');
+const POS = [[500,128],[335,368],[455,262],[645,215],[172,78],[912,384],[236,386],[808,160],[752,372],[94,312],[640,398],[830,392],[500,590]];
+let current = 2;
+let timer = null;
 
-function highlight(n) {
-  svg.querySelectorAll('[data-s]').forEach(el => el.classList.toggle('on', el.dataset.s === n));
+function show(i) {
+  current = (i + jobs.length) % jobs.length;
+  const job = jobs[current];
+  jobs.forEach((b, n) => {
+    const on = n === current;
+    b.setAttribute('aria-pressed', on);
+    b.style.background = on ? '#38BDF2' : 'transparent';
+    b.style.color = on ? '#0B1545' : '#FFFFFF';
+  });
+  tags.forEach((b, n) => {
+    const on = n === current;
+    b.setAttribute('aria-pressed', on);
+    b.style.background = on ? '#38BDF2' : '#0B1545';
+    b.style.color = on ? '#0B1545' : '#FFFFFF';
+    b.style.boxShadow = on ? '0 0 0 7px rgba(56,189,242,0.35)' : 'none';
+  });
+  document.querySelectorAll('[data-z]').forEach(g => {
+    const on = Number(g.dataset.z) === current + 1;
+    g.setAttribute('stroke', on ? '#FFFFFF' : '#8E9BD6');
+    g.setAttribute('stroke-width', on ? 3.2 : 1.8);
+    g.setAttribute('opacity', on ? 1 : 0.6);
+  });
+  spot.setAttribute('cx', POS[current][0]);
+  spot.setAttribute('cy', POS[current][1] + (current === 12 ? 0 : 40));
+  const name = job.lastElementChild.textContent;
+  document.getElementById('job-name').textContent = name;
+  document.getElementById('job-text').textContent = job.dataset.text;
+  photo.hidden = !job.dataset.photo;
+  if (job.dataset.photo) { photo.src = job.dataset.photo; photo.alt = name; }
 }
 
-items.forEach(li => {
-  const details = li.querySelector('details');
-  details.addEventListener('toggle', () => {
-    if (!details.open) {
-      if (!items.some(i => i.querySelector('details').open)) highlight(null);
-      return;
-    }
-    // for browsers without exclusive <details name>
-    items.forEach(i => { if (i !== li) i.querySelector('details').open = false; });
-    highlight(li.dataset.s);
-  });
-});
+function stopTour() {
+  clearInterval(timer);
+  timer = null;
+  tourButton.textContent = 'Play tour';
+}
+const pick = i => { stopTour(); show(i); };
 
-svg.querySelectorAll('.tags [data-s]').forEach(tag => {
-  const li = items.find(i => i.dataset.s === tag.dataset.s);
-  const open = () => {
-    li.querySelector('details').open = true;
-    highlight(tag.dataset.s);
-    // on narrow screens the list sits below the drawing
-    if (matchMedia('(max-width: 960px)').matches) li.scrollIntoView({ block: 'center' });
-  };
-  tag.setAttribute('tabindex', '0');
-  tag.setAttribute('role', 'button');
-  tag.setAttribute('aria-label', li.querySelector('summary').textContent.replace(/^\d+/, ''));
-  tag.addEventListener('click', open);
-  tag.addEventListener('keydown', e => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
-  });
+[...jobs, ...tags].forEach(b => b.addEventListener('click', () => pick(Number(b.dataset.pick) - 1)));
+document.getElementById('prev').addEventListener('click', () => pick(current - 1));
+document.getElementById('next').addEventListener('click', () => pick(current + 1));
+tourButton.addEventListener('click', () => {
+  if (timer) return stopTour();
+  tourButton.textContent = 'Pause tour';
+  timer = setInterval(() => show(current + 1), 2600);
 });
-
-highlight('1');
 
 // Client filter
-const filters = document.querySelector('.filters');
-const rows = [...document.querySelectorAll('tbody tr')];
-const count = document.querySelector('.count');
-filters.hidden = false;
-
-filters.addEventListener('click', e => {
-  const button = e.target.closest('button');
-  if (!button) return;
+const filters = [...document.querySelectorAll('.filter')];
+const clients = [...document.querySelectorAll('[data-t]')];
+filters.forEach(button => button.addEventListener('click', () => {
   const f = button.dataset.f;
-  filters.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === button));
-  rows.forEach(r => { r.hidden = f !== 'all' && !r.dataset.t.split(' ').includes(f); });
-  const shown = rows.filter(r => !r.hidden).length;
-  count.textContent = f === 'all' ? '' : `Showing ${shown} of ${rows.length}`;
-});
+  filters.forEach(b => {
+    const on = b === button;
+    b.setAttribute('aria-pressed', on);
+    b.style.background = on ? '#0B1545' : 'transparent';
+    b.style.color = on ? '#FFFFFF' : '#0B1545';
+  });
+  clients.forEach(c => { c.hidden = f !== 'all' && !c.dataset.t.split(' ').includes(f); });
+}));
+
+// Photo viewer
+const viewer = document.querySelector('.viewer');
+document.querySelectorAll('.zoom').forEach(button => button.addEventListener('click', () => {
+  const img = button.querySelector('img');
+  const big = viewer.querySelector('img');
+  big.src = img.src;
+  big.alt = img.alt;
+  viewer.querySelector('p').textContent = img.alt;
+  viewer.showModal();
+}));
+viewer.addEventListener('click', e => { if (e.target === viewer) viewer.close(); });
 
 // Enquiry -> email draft
 document.getElementById('enquiry').addEventListener('submit', e => {
@@ -64,26 +91,3 @@ document.getElementById('enquiry').addEventListener('submit', e => {
 });
 
 document.getElementById('year').textContent = new Date().getFullYear();
-
-// Header is transparent while it sits over the hero
-const top_ = document.querySelector('.top');
-const setTop = () => top_.classList.toggle('over', scrollY < 24);
-addEventListener('scroll', setTop, { passive: true });
-setTop();
-
-// Hero shortcuts open the matching service
-document.querySelectorAll('[data-open]').forEach(a => a.addEventListener('click', () => {
-  items.find(i => i.dataset.s === a.dataset.open).querySelector('details').open = true;
-  highlight(a.dataset.open);
-}));
-
-// Photo viewer
-const viewer = document.querySelector('.viewer');
-document.querySelectorAll('.zoom').forEach(button => button.addEventListener('click', () => {
-  const img = button.querySelector('img');
-  viewer.querySelector('img').src = img.src;
-  viewer.querySelector('img').alt = img.alt;
-  viewer.querySelector('p').textContent = button.parentElement.querySelector('b').textContent;
-  viewer.showModal();
-}));
-viewer.addEventListener('click', e => { if (e.target === viewer) viewer.close(); });
