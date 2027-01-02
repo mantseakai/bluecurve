@@ -24,3 +24,4 @@ a{color:#0868A6}a:hover{color:#16246B}
   #enquiry{padding:24px!important}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media (max-width:430px){nav[aria-label="Main"]{gap:0 20px!important}}
